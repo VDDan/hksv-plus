@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -144,7 +145,7 @@ class HKSVPlusManager:
             self._cancel_timers[camera] = async_call_later(
                 self.hass,
                 duration,
-                lambda now, camera=camera: self._async_motion_off(camera, now),
+                partial(self._async_motion_off, camera),
             )
             results[camera] = "triggered"
         return results
