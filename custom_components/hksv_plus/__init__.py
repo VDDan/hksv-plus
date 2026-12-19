@@ -65,7 +65,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         default_hold_seconds=int(
             settings.get(CONF_DEFAULT_HOLD_SECONDS, DEFAULT_HOLD_SECONDS)
         ),
-        auto_bind=bool(settings.get(CONF_AUTO_BIND, True)),
+        auto_bind=bool(settings.get(CONF_AUTO_BIND, False)),
     )
     entry.runtime_data = RuntimeData(manager=manager)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))

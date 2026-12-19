@@ -42,7 +42,7 @@ def _schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                 )
             ),
             vol.Required(
-                CONF_AUTO_BIND, default=values.get(CONF_AUTO_BIND, True)
+                CONF_AUTO_BIND, default=values.get(CONF_AUTO_BIND, False)
             ): selector.BooleanSelector(),
             vol.Optional(
                 CONF_SOURCE_ENTITIES,
@@ -117,7 +117,7 @@ class HKSVPlusOptionsFlow(OptionsFlow):
             previous_cameras = set(current[CONF_CAMERAS])
             next_cameras = set(user_input[CONF_CAMERAS])
             restore_targets = previous_cameras - next_cameras
-            if current.get(CONF_AUTO_BIND, True) and not user_input[CONF_AUTO_BIND]:
+            if current.get(CONF_AUTO_BIND, False) and not user_input[CONF_AUTO_BIND]:
                 restore_targets |= previous_cameras
             if restore_targets:
                 await self.config_entry.runtime_data.manager.async_restore(
