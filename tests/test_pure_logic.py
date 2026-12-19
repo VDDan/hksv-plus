@@ -148,6 +148,59 @@ class TriggerLogicTests(unittest.TestCase):
             trigger_logic.should_trigger_source("sensor", "3", "unavailable")
         )
 
+    def test_all_five_trigger_modes(self) -> None:
+        check = trigger_logic.should_trigger_rule
+        self.assertTrue(check("switch", "off", "on", "auto"))
+        self.assertFalse(check("switch", "on", "off", "auto"))
+        self.assertTrue(check("light", "off", "on", "on"))
+        self.assertTrue(check("light", "on", "off", "off"))
+        self.assertTrue(check("sensor", "idle", "feeding", "change"))
+        self.assertTrue(
+            check("sensor", "idle", "feeding", "state", "feeding")
+        )
+        self.assertFalse(
+            check("sensor", "idle", "done", "state", "feeding")
+        )
+
+    def test_button_press_timestamp_triggers_in_auto_mode(self) -> None:
+        self.assertTrue(
+            trigger_logic.should_trigger_rule(
+                "button",
+                "2026-12-19T01:00:00+00:00",
+                "2026-12-19T01:00:05+00:00",
+                "auto",
+            )
+        )
+
+    def test_invalid_new_state_is_always_ignored(self) -> None:
+        for mode in ("auto", "on", "off", "change", "state"):
+            self.assertFalse(
+                trigger_logic.should_trigger_rule(
+                    "sensor", "ready", "unavailable", mode, "unavailable"
+                )
+            )
+
+    def test_legacy_settings_migrate_to_default_rule(self) -> None:
+        rule = trigger_logic.legacy_default_rule(
+            {
+                "cameras": ["camera.test"],
+                "source_entities": ["button.feed"],
+            }
+        )
+        self.assertEqual(rule["name"], "預設規則")
+        self.assertEqual(rule["target_cameras"], ["camera.test"])
+        self.assertEqual(rule["trigger_entities"], ["button.feed"])
+        self.assertEqual(rule["trigger_mode"], "auto")
+
+    def test_multi_rule_targets_are_deduplicated(self) -> None:
+        self.assertEqual(
+            trigger_logic.merge_unique_targets(
+                (["camera.one", "camera.two"], ["camera.two", "camera.three"])
+            ),
+            ["camera.one", "camera.two", "camera.three"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
+

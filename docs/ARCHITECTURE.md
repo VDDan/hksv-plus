@@ -2,44 +2,48 @@
 
 ## 資料流程
 
-```text
-HA 實體與自動化動作
-        ↓
-HKSV Plus 觸發引擎
-        ↓
-每台攝影機各一個虛擬 binary_sensor
-        ↓
-內建 HomeKit 的 linked_motion_sensor
-        ↓
-Apple 家庭中樞／HKSV
-```
+~~~mermaid
+flowchart TD
+    A["觸發項目或操作"] --> B["命名規則判斷"]
+    B --> C["合併目標攝影機"]
+    C --> D["每台攝影機一個虛擬動態感應器"]
+    D --> E["HomeKit Bridge linked_motion_sensor"]
+    E --> F["Apple 家庭中樞判斷是否保留片段"]
+~~~
 
-本整合不傳送攝影機影像。串流與錄影傳輸仍由 Home Assistant Core 內建 HomeKit
-整合處理，因此不需修改 Core，也不依賴外部雲端服務。
+HKSV Plus 不傳送攝影機影像。串流與錄影傳輸仍由 Home Assistant Core 內建
+HomeKit 整合處理，因此不需修改 Core，也不依賴外部雲端服務。
 
-## 綁定條件
+## 命名規則
 
-- 只處理由 HA 介面管理的 HomeKit 設定項目。
+每條規則保存名稱、觸發項目、目標攝影機、觸發方式、選用的指定狀態及啟用狀態。
+同一實體可屬於多條規則；事件發生時只計算相關規則，合併攝影機後再觸發，以免
+同一台攝影機在同一事件內重複建立計時器。
+
+自動模式對開關型實體採 on，對按鈕、事件及一般 sensor 採有效狀態變化。
+所有模式都排除新的 unknown 與 unavailable。舊版設定會移轉成一條「預設規則」。
+
+## 綁定與啟動順序
+
+- 只處理由 Home Assistant 介面管理的 HomeKit 設定項目。
 - 項目必須是配件模式，而且只包含一台所選攝影機。
-- `camera_mode` 必須已是 `secure_video`。
+- camera_mode 必須已是 secure_video。
 - 綁定前，虛擬感應器必須已建立並可用。
-- 複製完整 options 後只修改一個巢狀欄位。
-- 更新 HomeKit 項目前先保存還原快照。
-- 只有目前值仍是 HKSV Plus 所套用的值時才允許還原。
-- 不要求解除或重新配對；重新載入由內建 HomeKit 整合管理。
+- 更新前保存還原快照，只修改 linked_motion_sensor。
+- 只有目前值仍是 HKSV Plus 套用值時才允許還原。
+- HomeKit 通常先於 HKSV Plus 載入；感應器就緒後，既有綁定會去重並重新載入
+  對應 HomeKit 項目一次。
+- 多台攝影機分開綁定；其中一台失敗不阻止其他攝影機運作。
 
-## 目前觸發規則
+## 生命週期
 
-0.1 開發版採全對全規則：每個來源都會觸發每台攝影機。二進位感應器、燈具、
-開關及 input_boolean 只在切換為 `on` 時觸發；事件、按鈕與一般 sensor 在狀態值
-真正改變時觸發。`unknown` 與 `unavailable` 不觸發。輸出的虛擬感應器不能當
-輸入來源，以避免回授循環。
+重新載入或關閉整合時，所有計時器會取消，虛擬感應器回到 off。刪除整合時會
+嘗試還原所有攝影機的原始 HomeKit 設定，之後由 Home Assistant 移除相關實體。
+還原可能造成 Apple 清除既有 HKSV 錄影片段，因此設定介面及操作都會顯示警告。
 
-下一階段將加入具名規則、每條規則獨立的來源與攝影機、條件、延時、冷卻時間及
-重複策略，而不改變 HomeKit 綁定層。
+## 診斷隱私
 
-## English summary
+診斷包含規則數量與模式、綁定狀態、是否正在觸發、預計結束時間、最後觸發時間、
+錯誤狀態及是否有還原快照。攝影機、觸發實體、規則名稱、HomeKit 項目與錯誤
+內容都會匿名化，不輸出 IP、Token、密碼或配對資料。
 
-The integration never transports video. It creates one virtual motion sensor
-per camera and safely links it to the built-in HomeKit config entry. Binding is
-journaled and conflict-aware. Version 0.1 uses an all-to-all rule.

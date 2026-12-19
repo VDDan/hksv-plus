@@ -45,6 +45,7 @@ class HKSVPlusMotionSensor(BinarySensorEntity):
         self.entity_id = f"binary_sensor.hksv_plus_{slugify(camera_entity_id)}_motion"
         self._attr_is_on = False
         self._last_source: str | None = None
+        self._last_rule: str | None = None
         self._last_triggered_at: datetime | None = None
 
     @property
@@ -53,6 +54,7 @@ class HKSVPlusMotionSensor(BinarySensorEntity):
         return {
             "camera_entity_id": self.camera_entity_id,
             "last_source": self._last_source,
+            "last_rule": self._last_rule,
             "last_triggered_at": self._last_triggered_at,
         }
 
@@ -73,11 +75,14 @@ class HKSVPlusMotionSensor(BinarySensorEntity):
         detected: bool,
         *,
         source: str | None = None,
+        rule: str | None = None,
         triggered_at: datetime | None = None,
     ) -> None:
         """Update the virtual motion state."""
         self._attr_is_on = detected
         if detected:
             self._last_source = source
+            self._last_rule = rule
             self._last_triggered_at = triggered_at
         self.async_write_ha_state()
+

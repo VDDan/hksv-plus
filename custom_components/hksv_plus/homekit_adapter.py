@@ -41,6 +41,7 @@ class HomeKitAdapter:
             hass, STORE_VERSION, f"{DOMAIN}.{STORE_KEY}"
         )
         self._snapshots: dict[str, BindingSnapshot] = {}
+        self._reloaded_entry_ids: set[str] = set()
 
     async def async_initialize(self) -> None:
         """Load the rollback journal."""
@@ -117,6 +118,11 @@ class HomeKitAdapter:
         if existing_snapshot is not None:
             current = get_linked_motion_sensor(current_options, camera_entity_id)
             if current == sensor_entity_id:
+                # HomeKit usually starts before this integration. Reload once after
+                # our sensor is registered so an existing binding is usable again.
+                if entry.entry_id not in self._reloaded_entry_ids:
+                    await self.hass.config_entries.async_reload(entry.entry_id)
+                    self._reloaded_entry_ids.add(entry.entry_id)
                 return existing_snapshot
             raise HomeKitBindingError(
                 "A rollback snapshot already exists but HomeKit has a different value"
@@ -180,6 +186,16 @@ class HomeKitAdapter:
             camera: await self.async_restore(camera) for camera in camera_entity_ids
         }
 
+    async def async_forget_many(self, camera_entity_ids: Iterable[str]) -> None:
+        """Clear rollback records after the integration itself is deleted."""
+        changed = False
+        for camera in camera_entity_ids:
+            if self._snapshots.pop(self._snapshot_key(camera), None) is not None:
+                changed = True
+        if changed:
+            await self._async_save()
+
     def diagnostic_snapshots(self) -> list[dict[str, Any]]:
         """Return non-secret rollback state for diagnostics."""
         return [snapshot.as_dict() for snapshot in self._snapshots.values()]
+

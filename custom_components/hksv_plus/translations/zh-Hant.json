@@ -4,22 +4,30 @@
     "step": {
       "user": {
         "title": "設定 HKSV Plus",
-        "description": "為每台攝影機建立本機虛擬動態感應器。自動綁定目前僅支援由介面建立、且以單一攝影機配件模式運作的 HomeKit 項目。",
+        "description": "建立第一條命名規則。自動綁定 HomeKit 後，日後還原設定或刪除整合時，Apple 可能清除既有 HKSV 錄影片段。",
         "data": {
-          "cameras": "攝影機",
-          "source_entities": "觸發來源實體",
-          "auto_bind": "自動綁定既有 HomeKit 攝影機項目",
-          "default_hold_seconds": "預設動態訊號保持時間"
+          "name": "規則名稱",
+          "trigger_entities": "觸發項目",
+          "target_cameras": "要錄影的攝影機",
+          "trigger_mode": "何時觸發",
+          "trigger_state": "指定狀態",
+          "enabled": "啟用這條規則",
+          "auto_bind": "自動綁定既有 HomeKit 攝影機",
+          "risk_acknowledged": "我了解還原或刪除整合可能刪除 Apple HKSV 錄影片段",
+          "default_hold_seconds": "預設觸發秒數"
         },
         "data_description": {
-          "auto_bind": "原始連結感應器會先記錄，之後可以還原。",
-          "source_entities": "可選人體感應器、事件、按鈕、餵食機、燈具、開關或其他狀態實體。開發版會讓所有來源觸發全部所選攝影機。",
-          "default_hold_seconds": "重複觸發會延長此計時。"
+          "trigger_entities": "可選感應器、按鈕、餵食機、燈具、開關、事件或其他 Home Assistant 實體。",
+          "trigger_state": "僅在「變成指定狀態」模式使用。",
+          "default_hold_seconds": "重複觸發會重新計時。"
         }
       }
     },
     "error": {
-      "camera_required": "至少選擇一台攝影機。"
+      "camera_required": "至少選擇一台攝影機。",
+      "trigger_required": "至少選擇一個觸發項目。",
+      "state_required": "請填寫要觸發錄影的狀態。",
+      "risk_ack_required": "啟用自動綁定前，必須確認已了解 HKSV 錄影紀錄風險。"
     },
     "abort": {
       "single_instance_allowed": "目前僅支援一個 HKSV Plus 設定項目。"
@@ -29,17 +37,77 @@
     "step": {
       "init": {
         "title": "設定 HKSV Plus",
+        "menu_options": {
+          "general": "一般設定",
+          "add_rule": "新增規則",
+          "edit_rule": "修改規則",
+          "delete_rule": "刪除規則"
+        }
+      },
+      "general": {
+        "title": "一般設定",
+        "description": "關閉自動綁定會還原 HomeKit 原始設定；Apple 可能同時清除既有 HKSV 錄影片段。",
         "data": {
-          "cameras": "攝影機",
-          "source_entities": "觸發來源實體",
-          "auto_bind": "自動綁定既有 HomeKit 攝影機項目",
-          "default_hold_seconds": "預設動態訊號保持時間"
+          "auto_bind": "自動綁定既有 HomeKit 攝影機",
+          "risk_acknowledged": "我了解還原或刪除整合可能刪除 Apple HKSV 錄影片段",
+          "default_hold_seconds": "預設觸發秒數"
+        }
+      },
+      "add_rule": {
+        "title": "新增觸發規則",
+        "data": {
+          "name": "規則名稱",
+          "trigger_entities": "觸發項目",
+          "target_cameras": "要錄影的攝影機",
+          "trigger_mode": "何時觸發",
+          "trigger_state": "指定狀態",
+          "enabled": "啟用這條規則"
+        }
+      },
+      "edit_rule": {
+        "title": "選擇要修改的規則",
+        "data": {
+          "selected_rule": "規則"
+        }
+      },
+      "edit_rule_form": {
+        "title": "修改觸發規則",
+        "data": {
+          "name": "規則名稱",
+          "trigger_entities": "觸發項目",
+          "target_cameras": "要錄影的攝影機",
+          "trigger_mode": "何時觸發",
+          "trigger_state": "指定狀態",
+          "enabled": "啟用這條規則"
+        }
+      },
+      "delete_rule": {
+        "title": "刪除觸發規則",
+        "description": "若攝影機已沒有其他規則使用，將還原原始 HomeKit 設定；Apple 可能刪除既有 HKSV 錄影片段。",
+        "data": {
+          "selected_rule": "規則"
         }
       }
     },
     "error": {
-      "camera_required": "至少選擇一台攝影機。"
+      "camera_required": "至少選擇一台攝影機。",
+      "trigger_required": "至少選擇一個觸發項目。",
+      "state_required": "請填寫要觸發錄影的狀態。",
+      "risk_ack_required": "啟用自動綁定前，必須確認已了解 HKSV 錄影紀錄風險。"
+    },
+    "abort": {
+      "last_rule_cannot_be_deleted": "不能刪除最後一條規則；若已不需要使用，請刪除整合。"
+    }
+  },
+  "selector": {
+    "trigger_mode": {
+      "options": {
+        "auto": "自動判斷",
+        "on": "變成開啟",
+        "off": "變成關閉",
+        "change": "任何有效變化",
+        "state": "變成指定狀態"
+      }
     }
   }
 }
-

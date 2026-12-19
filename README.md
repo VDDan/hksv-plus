@@ -1,96 +1,115 @@
 # HKSV Plus｜HomeKit 安全錄影觸發增強
 
 HomeKit Secure Video Trigger Enhancement for Home Assistant
-讓 Home Assistant 的感應器、設備事件及自動化，成為 HomeKit 安全錄影的觸發來源。
 
-繁體中文（主要說明）｜[English](#english-summary)
+繁體中文（主要說明）｜[English](README.en.md)
 
-HKSV Plus 是完全在本機運作的 Home Assistant 自訂整合，
-旨在擴充原生 HomeKit Bridge 的安全錄影（HKSV）觸發能力。
+HKSV Plus 是完全在本機運作的 Home Assistant 自訂整合。它讓感應器、按鈕、
+餵食機、燈具、事件或自動化成為 HomeKit Secure Video（HKSV）的喚醒來源，
+並為每台攝影機建立一個虛擬動態二進位感應器，銜接內建 HomeKit Bridge。
 
-透過整合多個 Home Assistant 實體及自動化事件，為每台攝影機建立專屬的虛擬動作感應器（Motion Sensor），
-讓錄影觸發不再侷限於攝影機自身的動作偵測功能。
+最低支援 Home Assistant Core 2026.12。本專案不取代 HomeKit Bridge、影像串流、
+Apple 家庭或 iCloud，也不依賴官方 PR #198850。是否保留錄影片段仍由 Apple
+家庭中樞依照畫面內容與使用者的 HKSV 設定判斷。
 
-沿用原生 HomeKit Bridge 與 HKSV 錄影機制，無需額外的雲端服務或獨立錄影系統。
+## 已驗證與待測
 
-最低支援 Home Assistant Core 2026.12。本專案不取代 HomeKit Bridge、
-FFmpeg、Apple 家庭或 iCloud；是否產生 HKSV 錄影片段仍由 Apple 家庭中樞判定。
+已完成單台攝影機真機驗證：
 
-## 目前狀態
+- 不需重新配對，Apple 家庭中的房間與既有自動化可保留。
+- 外部人體感應器、門窗感應器、燈具及手動操作均可喚醒 HKSV。
+- 重複觸發會延長虛擬動態訊號。
+- 畫面有可辨識活動時能產生 HKSV 錄影片段。
+- 畫面沒有明顯活動時，Apple 可能捨棄片段；這是正常的 HKSV 判斷。
+- 還原原始連結成功，但 Apple 可能同時清除該攝影機既有的 HKSV 錄影片段。
 
-目前為早期開發預覽版，尚未完成真機驗證，請勿直接安裝到正式 HA 系統。
+多攝影機規則已完成程式與自動化測試，但仍待真機驗證。不同 Home Assistant
+2026.12 修補版本由 CI 持續檢查。
 
-已完成：
+## 安裝
 
-- 每台所選攝影機建立一個虛擬動態二進位感應器。
-- 多來源觸發多台攝影機；目前採「全部來源觸發全部攝影機」。
-- `hksv_plus.trigger` 動作支援保持時間及重複觸發延長。
-- 尋找配件模式的既有 HomeKit 攝影機設定項目。
-- 可逆地寫入 `linked_motion_sensor` 並保留還原紀錄。
-- 若使用者已另行修改設定，還原時不覆蓋該修改。
-- 診斷資料排除配對密鑰等機密資訊。
+1. 在 HACS／Marketplace 加入自訂 Repository：
+   https://github.com/VDDan/hksv-plus
+2. 類別選擇「整合」，安裝 HKSV Plus。
+3. 重新啟動 Home Assistant。
+4. 前往「設定 → 裝置與服務 → 新增整合」，搜尋 HKSV Plus。
+5. 建議第一次先關閉自動綁定，確認虛擬動態感應器能正常
+   off → on → off，再啟用 HomeKit 綁定。
 
-尚待真機驗證：
+攝影機必須已由介面建立成獨立的 HomeKit 配件，並已開啟 HKSV。建立及配對
+攝影機由內建 HomeKit Bridge 負責，HKSV Plus 不另外建立一套配對流程。
 
-- 既有 Apple 家庭配對、房間與自動化是否完整保留。
-- 缺少原生運動感知器或原生偵測不可靠的攝影機，能否透過多來源觸發實際產生 HKSV 錄影片段。
-- 各個 Home Assistant 2026.12 修補版本的相容性。
+## 命名規則
 
-## 安全原則
+每條規則可以自行命名，並包含：
 
-HKSV Plus 保留原本 HomeKit 設定項目，只調整
-`options.entity_config.<camera>.linked_motion_sensor`。寫入前記錄原值；只有
-目前值仍等於 HKSV Plus 寫入值時才還原。
+- 一個或多個「觸發項目」。
+- 一台或多台「要錄影的攝影機」。
+- 是否啟用。
+- 一種觸發方式。
 
-它不會直接編輯 `.storage/core.config_entries`、刪除 HomeKit 項目、解除 Apple
-家庭配對或修改 Home Assistant Core。請勿把攝影機 IP、密碼、Token、HomeKit
-配對資料或未遮蔽診斷檔提交到公開 Repo。
+| 觸發方式 | 行為 |
+|---|---|
+| 自動判斷 | 二進位感應器、燈、開關及 input_boolean 變成 on；按鈕、事件及一般感測器出現有效狀態變化 |
+| 變成開啟 | 新狀態為 on |
+| 變成關閉 | 新狀態為 off |
+| 任何有效變化 | 狀態改變即觸發 |
+| 變成指定狀態 | 新狀態等於使用者填寫的內容 |
 
-## 使用前提
+所有模式都會忽略新的 unknown 與 unavailable。同一觸發項目可放在多條規則；
+同一事件若命中多條規則，攝影機清單會合併，不會重複建立計時器。
 
-- Home Assistant Core 2026.12 或更新版本。
-- 攝影機已透過 HomeKit Bridge 以配件模式加入 Apple 家庭。
-- 攝影機已啟用 HomeKit Secure Video（HKSV）。
+按下 Home Assistant 的 Button 實體時，其狀態會更新成最近按下時間，因此
+button.pet_food_out 這類餵食操作可使用「自動判斷」立即觸發。這表示已送出
+按鈕操作，不代表 HKSV Plus 能確認飼料確實掉出。
 
-## 手動觸發範例
+舊版「全部來源觸發全部攝影機」設定升級後，會自動轉成「預設規則」。
 
-```yaml
+## 手動操作
+
+在「開發者工具 → 操作」可直接指定攝影機：
+
+~~~yaml
 action: hksv_plus.trigger
 data:
   cameras:
     - camera.test
   hold_seconds: 10
   source: manual_test
-```
+~~~
 
-省略 `cameras` 會觸發全部已設定攝影機。再次觸發會延長關閉計時。虛擬感應器
-成功切換只代表已送出動態訊號，仍須到 Apple 家庭時間軸確認是否真的錄影。
+也可以執行一條命名規則：
+
+~~~yaml
+action: hksv_plus.trigger_rule
+data:
+  rule: 貓咪出糧
+  source: feeder_button
+~~~
+
+再次觸發會重新計時。預設 10 秒只控制虛擬動態訊號，實際 HKSV 片段長度由
+Apple 決定。
+
+## 還原、刪除與警告
+
+執行還原時必須勾選／填入 confirm: true：
+
+~~~yaml
+action: hksv_plus.restore_original
+data:
+  confirm: true
+~~~
+
+還原、停用自動綁定、移除最後一條使用某攝影機的規則，或刪除整合，都可能讓
+Apple 清除該攝影機既有的 HKSV 錄影片段。刪除整合時 HKSV Plus 會嘗試自動
+還原原始 HomeKit 連結並移除虛擬感應器；如果 HomeKit 設定在此期間被其他人
+修改，為避免覆蓋使用者變更，還原會停止並在「設定 → 系統 → 日誌」留下紀錄。
+
+## 隱私與安全
+
+HKSV Plus 不傳輸影像、不使用外部雲端，也不修改 Home Assistant Core。診斷
+資料會匿名化攝影機、觸發項目、規則名稱與 HomeKit 項目，不包含 IP、Token、
+密碼或配對資料。請勿把未遮蔽的私人設定提交至公開 Issue。
 
 另見 [架構說明](docs/ARCHITECTURE.md) 與 [隔離測試計畫](docs/TEST_PLAN.md)。
 
-## 開發與致謝
-
-HKSV Plus 是一個獨立開源專案，透過 OpenAI ChatGPT 與 Codex 輔助開發的專案。
-專案方向、功能需求及實際環境測試由專案維護者主導，AI 工具協助技術研究、程式開發、除錯及文件撰寫。
-本專案為獨立開源專案，與 Home Assistant、Apple 或 OpenAI 無官方隸屬關係。
-
-
-## English summary
-
-HKSV Plus is a custom integration for Home Assistant designed to enhance HomeKit Secure Video (HKSV) through flexible, multi-source motion detection.
-
-It combines multiple entities, device events, and automation actions into a single virtual motion sensor for each camera, using Home Assistant's built-in HomeKit Bridge.
-
-The integration operates locally and requires Home Assistant Core 2026.12 or later.
-
-Development Status: This project is currently in early development. Functionality and compatibility are subject to further testing.
-
-Security and Privacy: Never include sensitive information such as credentials, access tokens, private camera addresses, or pairing data in public issue reports or logs.
-
-## Development & Acknowledgements
-
-HKSV Plus is a independent, AI-assisted open-source project developed with the assistance of OpenAI's ChatGPT and Codex.
-
-Project direction, feature requirements, and real-world testing are guided by the project maintainer. AI tools assist with technical research, software development, debugging, and documentation.
-
-This is an independent open-source project and is not officially affiliated with Home Assistant, Apple, or OpenAI.

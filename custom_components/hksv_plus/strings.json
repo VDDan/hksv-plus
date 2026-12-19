@@ -4,22 +4,30 @@
     "step": {
       "user": {
         "title": "Set up HKSV Plus",
-        "description": "Create a local virtual motion sensor for each camera. Automatic binding only supports UI-managed HomeKit entries already configured as a single camera accessory.",
+        "description": "Create the first named rule. Automatic HomeKit binding may cause Apple to clear existing HKSV recording history when the setting is later restored or this integration is removed.",
         "data": {
-          "cameras": "Cameras",
-          "source_entities": "Trigger entities",
-          "auto_bind": "Automatically bind to existing HomeKit camera entries",
-          "default_hold_seconds": "Default motion hold time"
+          "name": "Rule name",
+          "trigger_entities": "Trigger items",
+          "target_cameras": "Cameras to record",
+          "trigger_mode": "When to trigger",
+          "trigger_state": "Specified state",
+          "enabled": "Enable this rule",
+          "auto_bind": "Automatically bind existing HomeKit cameras",
+          "risk_acknowledged": "I understand that restoring or removing this integration may delete Apple HKSV clips",
+          "default_hold_seconds": "Default trigger duration"
         },
         "data_description": {
-          "auto_bind": "The original linked motion sensor is journaled and can be restored.",
-          "source_entities": "Motion sensors, event entities, buttons, feeders, lights, switches, or other state entities. All selected sources trigger all selected cameras in this development version.",
-          "default_hold_seconds": "Repeated triggers extend this timer."
+          "trigger_entities": "Sensors, buttons, feeders, lights, switches, event entities, or other Home Assistant entities.",
+          "trigger_state": "Only used by the specified-state mode.",
+          "default_hold_seconds": "Repeated triggers restart this timer."
         }
       }
     },
     "error": {
-      "camera_required": "Select at least one camera."
+      "camera_required": "Select at least one camera.",
+      "trigger_required": "Select at least one trigger item.",
+      "state_required": "Enter the state that should trigger recording.",
+      "risk_ack_required": "Acknowledge the HKSV recording-history risk before enabling automatic binding."
     },
     "abort": {
       "single_instance_allowed": "Only one HKSV Plus instance is supported."
@@ -29,17 +37,77 @@
     "step": {
       "init": {
         "title": "Configure HKSV Plus",
+        "menu_options": {
+          "general": "General settings",
+          "add_rule": "Add rule",
+          "edit_rule": "Edit rule",
+          "delete_rule": "Delete rule"
+        }
+      },
+      "general": {
+        "title": "General settings",
+        "description": "Disabling automatic binding restores the original HomeKit setting. Apple may remove existing HKSV clips.",
         "data": {
-          "cameras": "Cameras",
-          "source_entities": "Trigger entities",
-          "auto_bind": "Automatically bind to existing HomeKit camera entries",
-          "default_hold_seconds": "Default motion hold time"
+          "auto_bind": "Automatically bind existing HomeKit cameras",
+          "risk_acknowledged": "I understand that restoring or removing this integration may delete Apple HKSV clips",
+          "default_hold_seconds": "Default trigger duration"
+        }
+      },
+      "add_rule": {
+        "title": "Add trigger rule",
+        "data": {
+          "name": "Rule name",
+          "trigger_entities": "Trigger items",
+          "target_cameras": "Cameras to record",
+          "trigger_mode": "When to trigger",
+          "trigger_state": "Specified state",
+          "enabled": "Enable this rule"
+        }
+      },
+      "edit_rule": {
+        "title": "Choose a rule to edit",
+        "data": {
+          "selected_rule": "Rule"
+        }
+      },
+      "edit_rule_form": {
+        "title": "Edit trigger rule",
+        "data": {
+          "name": "Rule name",
+          "trigger_entities": "Trigger items",
+          "target_cameras": "Cameras to record",
+          "trigger_mode": "When to trigger",
+          "trigger_state": "Specified state",
+          "enabled": "Enable this rule"
+        }
+      },
+      "delete_rule": {
+        "title": "Delete trigger rule",
+        "description": "If no other rule uses a camera, its original HomeKit setting is restored and Apple may delete existing HKSV clips.",
+        "data": {
+          "selected_rule": "Rule"
         }
       }
     },
     "error": {
-      "camera_required": "Select at least one camera."
+      "camera_required": "Select at least one camera.",
+      "trigger_required": "Select at least one trigger item.",
+      "state_required": "Enter the state that should trigger recording.",
+      "risk_ack_required": "Acknowledge the HKSV recording-history risk before enabling automatic binding."
+    },
+    "abort": {
+      "last_rule_cannot_be_deleted": "The last rule cannot be deleted. Remove the integration instead if it is no longer needed."
+    }
+  },
+  "selector": {
+    "trigger_mode": {
+      "options": {
+        "auto": "Automatic",
+        "on": "Becomes on",
+        "off": "Becomes off",
+        "change": "Any valid state change",
+        "state": "Becomes specified state"
+      }
     }
   }
 }
-

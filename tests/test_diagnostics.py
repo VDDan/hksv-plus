@@ -47,6 +47,21 @@ class DiagnosticsTests(unittest.TestCase):
             "cameras": [camera],
             "source_entities": [source],
             "ignored_sources": [],
+            "rules": [
+                {
+                    "id": "private_rule_id",
+                    "name": "Private room rule",
+                    "trigger_entities": [source],
+                    "target_cameras": [camera],
+                    "trigger_mode": "auto",
+                    "trigger_state": None,
+                    "enabled": True,
+                    "last_trigger": {
+                        "source": source,
+                        "triggered_at": None,
+                    },
+                }
+            ],
             "outputs": {
                 camera: {
                     "entity_id": output,
@@ -56,6 +71,7 @@ class DiagnosticsTests(unittest.TestCase):
             "binding_errors": {
                 camera: "Private address 192.0.2.10",
             },
+            "restore_errors": {},
             "bindings": [
                 {
                     "homekit_entry_id": "private_homekit_id",
@@ -92,6 +108,8 @@ class DiagnosticsTests(unittest.TestCase):
             "192.0.2.10",
             "private_homekit_id",
             "private_entry_id",
+            "private_rule_id",
+            "Private room rule",
         ):
             self.assertNotIn(secret, serialized)
 
@@ -112,3 +130,4 @@ class DiagnosticsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
