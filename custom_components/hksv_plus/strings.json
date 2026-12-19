@@ -99,6 +99,59 @@
       "last_rule_cannot_be_deleted": "The last rule cannot be deleted. Remove the integration instead if it is no longer needed."
     }
   },
+  "services": {
+    "trigger": {
+      "name": "Trigger selected cameras",
+      "description": "Manually turn on HKSV Plus motion for one or more cameras.",
+      "fields": {
+        "cameras": {
+          "name": "Cameras to record",
+          "description": "Leave empty to target all configured cameras."
+        },
+        "hold_seconds": {
+          "name": "Hold duration",
+          "description": "Repeated triggers restart the timer."
+        },
+        "source": {
+          "name": "Trigger label",
+          "description": "Shown in local state and diagnostics."
+        }
+      }
+    },
+    "trigger_rule": {
+      "name": "Execute named rule",
+      "description": "Trigger every camera in a rule by its name or ID.",
+      "fields": {
+        "rule": {
+          "name": "Rule",
+          "description": "Name or ID of the rule to execute."
+        },
+        "hold_seconds": {
+          "name": "Hold duration",
+          "description": "Leave empty to use the integration default."
+        },
+        "source": {
+          "name": "Trigger label",
+          "description": "Shown in local state and diagnostics."
+        }
+      }
+    },
+    "restore_original": {
+      "name": "Restore original HomeKit motion link",
+      "description": "Warning: Apple Home may delete existing HKSV recording history for the camera.",
+      "fields": {
+        "cameras": {
+          "name": "Cameras",
+          "description": "Leave empty to restore all configured cameras."
+        },
+        "confirm": {
+          "name": "Confirm restore",
+          "description": "I understand that restoring may delete Apple HKSV clips."
+        }
+      }
+    }
+  },
+
   "selector": {
     "trigger_mode": {
       "options": {

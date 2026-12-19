@@ -99,6 +99,59 @@
       "last_rule_cannot_be_deleted": "不能刪除最後一條規則；若已不需要使用，請刪除整合。"
     }
   },
+  "services": {
+    "trigger": {
+      "name": "觸發指定攝影機",
+      "description": "手動開啟一台或多台攝影機的 HKSV Plus 動態訊號。",
+      "fields": {
+        "cameras": {
+          "name": "要錄影的攝影機",
+          "description": "留空代表全部已設定攝影機。"
+        },
+        "hold_seconds": {
+          "name": "保持時間",
+          "description": "重複觸發會重新計時。"
+        },
+        "source": {
+          "name": "觸發標籤",
+          "description": "顯示於本機狀態及診斷資料。"
+        }
+      }
+    },
+    "trigger_rule": {
+      "name": "執行命名規則",
+      "description": "依規則名稱或規則 ID 觸發該規則的全部攝影機。",
+      "fields": {
+        "rule": {
+          "name": "規則",
+          "description": "要執行的規則名稱或規則 ID。"
+        },
+        "hold_seconds": {
+          "name": "保持時間",
+          "description": "留空使用整合設定的預設秒數。"
+        },
+        "source": {
+          "name": "觸發標籤",
+          "description": "顯示於本機狀態及診斷資料。"
+        }
+      }
+    },
+    "restore_original": {
+      "name": "還原原始 HomeKit 動態連結",
+      "description": "警告：Apple 家庭可能刪除該攝影機既有的 HKSV 錄影片段。",
+      "fields": {
+        "cameras": {
+          "name": "攝影機",
+          "description": "留空代表全部已設定攝影機。"
+        },
+        "confirm": {
+          "name": "確認還原",
+          "description": "我了解還原可能刪除 Apple HKSV 錄影片段。"
+        }
+      }
+    }
+  },
+
   "selector": {
     "trigger_mode": {
       "options": {
