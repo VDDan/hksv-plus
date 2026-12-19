@@ -9,8 +9,8 @@ HKSV Plus 是完全在本機運作的 Home Assistant 自訂整合。它讓感應
 並為每台攝影機建立一個虛擬動態二進位感應器，銜接內建 HomeKit Bridge。
 
 最低支援 Home Assistant Core 2026.12。本專案不取代 HomeKit Bridge、影像串流、
-Apple 家庭或 iCloud，也不依賴官方 PR #198850。是否保留錄影片段仍由 Apple
-家庭中樞依照畫面內容與使用者的 HKSV 設定判斷。
+Apple 家庭或 iCloud。是否保留錄影片段仍由 Apple 家庭中樞依照畫面內容與
+使用者的 HKSV 設定判斷。
 
 ## 已驗證與待測
 

@@ -8,9 +8,9 @@ Video (HKSV). It creates one virtual motion binary sensor per camera and links
 that sensor to the built-in HomeKit Bridge.
 
 The minimum supported version is Home Assistant Core 2026.12. HKSV Plus does
-not replace HomeKit Bridge, video streaming, Apple Home, or iCloud, and it does
-not depend on PR #198850. Apple Home hubs still decide whether to retain a clip
-based on visible activity and the user's HKSV settings.
+not replace HomeKit Bridge, video streaming, Apple Home, or iCloud. Apple Home
+hubs still decide whether to retain a clip based on visible activity and the
+user's HKSV settings.
 
 ## Validation status
 
