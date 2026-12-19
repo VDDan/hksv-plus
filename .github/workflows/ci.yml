@@ -62,9 +62,6 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Custom repositories do not require default-store topics or brand assets.
-          # Remove these ignores before applying to the HACS default repository.
-          ignore: brands topics
 
   hassfest:
     runs-on: ubuntu-latest
