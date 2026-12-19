@@ -2,6 +2,13 @@
 
 [繁體中文](README.md) | English
 
+## What Does HKSV Plus Do?
+
+HKSV Plus works like an “alarm clock” for your camera: when an event occurs, it tells the camera to “wake up.” However, whether it actually “goes to work”—that is, saves and uploads a video clip—is still determined by the Apple Home hub based on visible activity and your recording settings.
+
+A successful sensor trigger does not guarantee that Apple will save a recording.
+
+
 HKSV Plus is a fully local Home Assistant custom integration. It lets sensors,
 buttons, feeders, lights, events, and automation actions wake HomeKit Secure
 Video (HKSV). It creates one virtual motion binary sensor per camera and links
