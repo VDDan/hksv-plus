@@ -22,6 +22,10 @@
           "default_hold_seconds": "Ten seconds is recommended. Repeated notifications restart the timer.",
           "auto_bind": "The camera must already exist as a single-camera HomeKit accessory with HKSV enabled."
         }
+      },
+      "confirm_setup": {
+        "title": "Confirm camera setup",
+        "description": "Camera: {camera_name}\nRecording condition: {condition_name}\n\nPress Submit again to create this camera."
       }
     },
     "error": {
@@ -37,17 +41,17 @@
     "step": {
       "init": {
         "title": "HKSV Plus camera",
-        "description": "Camera: {camera_name}\nApple Home connection: {connection_icon}\nRecording conditions: {condition_count}",
+        "description": "Camera: {camera_name}\nApple Home recording: {connection_status}\nRecording conditions: {condition_count}",
         "menu_options": {
           "add_condition": "Add recording condition",
           "edit_condition": "Edit recording condition",
           "delete_condition": "Delete recording condition",
-          "camera_settings": "Camera and Apple Home settings",
+          "camera_settings": "Apple Home recording connection",
           "test_signal": "Send test signal"
         }
       },
       "camera_settings": {
-        "title": "Camera and Apple Home settings",
+        "title": "Apple Home recording connection",
         "description": "Camera: {camera_name}",
         "data": {
           "auto_bind": "Connect to Apple Home recording",
@@ -91,6 +95,10 @@
       "test_signal": {
         "title": "Send test signal",
         "description": "Press Submit to notify {camera_name} for the configured number of seconds. Apple still decides whether to save a recording."
+      },
+      "confirm_condition": {
+        "title": "Confirm recording condition",
+        "description": "Camera: {camera_name}\nRecording condition: {condition_name}\n\nPress Submit again to save."
       }
     },
     "error": {

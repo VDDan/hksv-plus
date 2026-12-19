@@ -78,10 +78,16 @@ def _condition_schema(
     )
 
 
-def _camera_schema() -> vol.Schema:
+def _camera_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
+    values = defaults or {}
+    camera_key: Any = vol.Required(CONF_CAMERA)
+    if values.get(CONF_CAMERA):
+        camera_key = vol.Required(
+            CONF_CAMERA, default=values[CONF_CAMERA]
+        )
     return vol.Schema(
         {
-            vol.Required(CONF_CAMERA): selector.EntitySelector(
+            camera_key: selector.EntitySelector(
                 selector.EntitySelectorConfig(domain=CAMERA_DOMAIN)
             )
         }
@@ -93,7 +99,7 @@ def _connection_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
     return vol.Schema(
         {
             vol.Required(
-                CONF_AUTO_BIND, default=values.get(CONF_AUTO_BIND, False)
+                CONF_AUTO_BIND, default=values.get(CONF_AUTO_BIND, True)
             ): selector.BooleanSelector(),
             vol.Required(
                 CONF_RISK_ACKNOWLEDGED,
@@ -122,7 +128,7 @@ def _setup_schema(
     default_name: str = "Default condition",
 ) -> vol.Schema:
     return (
-        _camera_schema()
+        _camera_schema(defaults)
         .extend(_condition_schema(defaults, default_name).schema)
         .extend(_connection_schema(defaults).schema)
     )
@@ -169,6 +175,9 @@ class HKSVPlusConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 3
 
+    def __init__(self) -> None:
+        self._pending_setup: dict[str, Any] | None = None
+
     def _default_condition_name(self) -> str:
         language = self.hass.config.language.lower()
         return (
@@ -200,26 +209,49 @@ class HKSVPlusConfigFlow(ConfigFlow, domain=DOMAIN):
             await self.async_set_unique_id(camera)
             self._abort_if_unique_id_configured()
 
-            condition = _make_condition(user_input, camera)
-            return self.async_create_entry(
-                title=_camera_title(self.hass, camera),
-                data={
-                    CONF_CAMERA: camera,
-                    CONF_RULES: [condition],
-                    CONF_AUTO_BIND: user_input[CONF_AUTO_BIND],
-                    CONF_RISK_ACKNOWLEDGED: user_input[
-                        CONF_RISK_ACKNOWLEDGED
-                    ],
-                    CONF_DEFAULT_HOLD_SECONDS: user_input[
-                        CONF_DEFAULT_HOLD_SECONDS
-                    ],
-                },
-            )
+            self._pending_setup = dict(user_input)
+            return await self.async_step_confirm_setup()
         return self.async_show_form(
             step_id="user",
             data_schema=_setup_schema(
                 default_name=self._default_condition_name()
             ),
+        )
+
+    async def async_step_confirm_setup(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Require a second submit before creating the camera entry."""
+        if self._pending_setup is None:
+            return await self.async_step_user()
+        camera = self._pending_setup[CONF_CAMERA]
+        if user_input is not None:
+            condition = _make_condition(self._pending_setup, camera)
+            return self.async_create_entry(
+                title=_camera_title(self.hass, camera),
+                data={
+                    CONF_CAMERA: camera,
+                    CONF_RULES: [condition],
+                    CONF_AUTO_BIND: self._pending_setup[CONF_AUTO_BIND],
+                    CONF_RISK_ACKNOWLEDGED: self._pending_setup[
+                        CONF_RISK_ACKNOWLEDGED
+                    ],
+                    CONF_DEFAULT_HOLD_SECONDS: self._pending_setup[
+                        CONF_DEFAULT_HOLD_SECONDS
+                    ],
+                },
+            )
+        return self.async_show_form(
+            step_id="confirm_setup",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "camera_name": _camera_title(self.hass, camera).removesuffix(
+                    " · HKSV Plus"
+                ),
+                "condition_name": str(
+                    self._pending_setup[CONF_RULE_NAME]
+                ),
+            },
         )
 
     @staticmethod
@@ -234,6 +266,8 @@ class HKSVPlusOptionsFlow(OptionsFlow):
 
     def __init__(self) -> None:
         self._selected_condition_id: str | None = None
+        self._pending_conditions: list[dict[str, Any]] | None = None
+        self._pending_condition_name: str | None = None
 
     def _default_condition_name(self) -> str:
         language = self.hass.config.language.lower()
@@ -294,25 +328,39 @@ class HKSVPlusOptionsFlow(OptionsFlow):
         settings = self._settings()
         manager = self.config_entry.runtime_data.manager
         if manager.binding_errors:
-            connection_icon = "⚠️"
+            connection_status = self._translated_status(
+                "⚠️ 連接異常", "⚠️ Connection problem"
+            )
         elif settings.get(CONF_AUTO_BIND, False):
-            connection_icon = "✅"
+            connection_status = self._translated_status(
+                "✅ 已連接", "✅ Connected"
+            )
         else:
-            connection_icon = "—"
+            connection_status = self._translated_status(
+                "— 未連接 / 請先設定",
+                "— Not connected; set this up first",
+            )
         return self.async_show_menu(
             step_id="init",
             menu_options=[
+                "camera_settings",
                 "add_condition",
                 "edit_condition",
                 "delete_condition",
-                "camera_settings",
                 "test_signal",
             ],
             description_placeholders={
                 "camera_name": self._camera_name(),
-                "connection_icon": connection_icon,
+                "connection_status": connection_status,
                 "condition_count": str(len(self._conditions())),
             },
+        )
+
+    def _translated_status(self, zh_hant: str, english: str) -> str:
+        return (
+            zh_hant
+            if self.hass.config.language.lower().startswith("zh")
+            else english
         )
 
     async def async_step_camera_settings(
@@ -363,12 +411,14 @@ class HKSVPlusOptionsFlow(OptionsFlow):
                     ),
                     errors=errors,
                 )
-            return await self._async_save_conditions(
-                [
-                    *self._conditions(),
-                    _make_condition(user_input, self._camera()),
-                ]
+            self._pending_condition_name = str(
+                user_input[CONF_RULE_NAME]
             )
+            self._pending_conditions = [
+                *self._conditions(),
+                _make_condition(user_input, self._camera()),
+            ]
+            return await self.async_step_confirm_condition()
         return self.async_show_form(
             step_id="add_condition",
             data_schema=_condition_schema(
@@ -436,7 +486,11 @@ class HKSVPlusOptionsFlow(OptionsFlow):
                 else condition
                 for condition in conditions
             ]
-            return await self._async_save_conditions(updated)
+            self._pending_condition_name = str(
+                user_input[CONF_RULE_NAME]
+            )
+            self._pending_conditions = updated
+            return await self.async_step_confirm_condition()
         return self.async_show_form(
             step_id="edit_condition_form",
             data_schema=self.add_suggested_values_to_schema(
@@ -445,6 +499,25 @@ class HKSVPlusOptionsFlow(OptionsFlow):
                 ),
                 selected,
             ),
+        )
+
+    async def async_step_confirm_condition(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Require a second submit before saving a recording condition."""
+        if self._pending_conditions is None:
+            return await self.async_step_init()
+        if user_input is not None:
+            return await self._async_save_conditions(
+                self._pending_conditions
+            )
+        return self.async_show_form(
+            step_id="confirm_condition",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "camera_name": self._camera_name(),
+                "condition_name": self._pending_condition_name or "",
+            },
         )
 
     async def async_step_delete_condition(

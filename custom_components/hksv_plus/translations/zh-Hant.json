@@ -22,6 +22,10 @@
           "default_hold_seconds": "建議維持 10 秒；重複通知會重新計時。",
           "auto_bind": "攝影機必須已是獨立的 HomeKit 配件，並已開啟 HKSV。"
         }
+      },
+      "confirm_setup": {
+        "title": "確認攝影機設定",
+        "description": "攝影機：{camera_name}\n錄影條件：{condition_name}\n\n再次按下送出才會建立。"
       }
     },
     "error": {
@@ -37,17 +41,17 @@
     "step": {
       "init": {
         "title": "HKSV Plus 攝影機",
-        "description": "攝影機：{camera_name}\nApple 家庭連接：{connection_icon}\n錄影條件：{condition_count} 個",
+        "description": "攝影機：{camera_name}\nApple 家庭錄影：{connection_status}\n錄影條件：{condition_count} 個",
         "menu_options": {
           "add_condition": "新增錄影條件",
           "edit_condition": "修改錄影條件",
           "delete_condition": "刪除錄影條件",
-          "camera_settings": "攝影機與 Apple 家庭設定",
+          "camera_settings": "Apple 家庭錄影連接",
           "test_signal": "傳送測試訊號"
         }
       },
       "camera_settings": {
-        "title": "攝影機與 Apple 家庭設定",
+        "title": "Apple 家庭錄影連接",
         "description": "目前攝影機：{camera_name}",
         "data": {
           "auto_bind": "連接 Apple 家庭錄影",
@@ -91,6 +95,10 @@
       "test_signal": {
         "title": "傳送測試訊號",
         "description": "按下送出後，會依設定秒數通知 {camera_name} 檢查畫面；是否保存錄影仍由 Apple 家庭判斷。"
+      },
+      "confirm_condition": {
+        "title": "確認錄影條件",
+        "description": "攝影機：{camera_name}\n錄影條件：{condition_name}\n\n再次按下送出才會儲存。"
       }
     },
     "error": {

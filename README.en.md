@@ -22,7 +22,8 @@ when no meaningful activity was visible.
 
 Restoring the original motion link worked, but Apple may clear the camera's
 existing HKSV recording history during restore. Multiple camera entries are
-covered by automated tests but still requires physical validation.
+covered by automated tests, and two independent camera entries have passed
+physical validation.
 
 ## Installation
 
@@ -38,6 +39,27 @@ covered by automated tests but still requires physical validation.
 The camera must already be a UI-managed, single-camera HomeKit accessory with
 HKSV enabled. The built-in HomeKit Bridge remains responsible for accessory
 creation and pairing.
+
+## Required setup
+
+- Use a separate HomeKit Bridge camera accessory and enable HKSV mode.
+- In Apple Home, choose Stream & Allow Recording for both home and away states.
+- Select the people, animal, vehicle, or package detection types you need.
+- Confirm that the iCloud+ plan has an available HKSV camera slot.
+
+HKSV Plus acts like an alarm clock: it wakes the camera to inspect the video,
+but Apple Home decides whether to retain and upload a clip. A successful motion
+signal does not guarantee a saved recording.
+
+On first connection or after rebuilding it, a clip may take about 7–20 minutes
+to appear in the Apple Home timeline. Later clips are normally faster. The
+default ten-second notification also does not limit clip length; Apple may
+extend or merge clips while visible activity continues.
+
+If a clip does not appear, check the connection, virtual motion sensor, HomeKit
+Bridge HKSV mode, Apple Home recording permission, and detection types. Wait up
+to about 20 minutes on first use. Then reload the camera's HKSV Plus entry,
+followed by its HomeKit Bridge entry. Re-pairing is not required.
 
 ## One entry per camera
 
@@ -93,6 +115,11 @@ Repeated triggers restart the timer. The default ten-second duration controls
 only the virtual motion signal; Apple determines the actual clip length.
 
 ## Restore and removal warning
+
+> **Warning:** Do not stop a connected HKSV Plus entry. Its virtual sensor
+> becomes unavailable, Apple Home recording options and extra accessories may
+> disappear, and Apple may clear previously uploaded HKSV history. Disable an
+> individual recording condition instead.
 
 Explicit restore requires confirm: true:
 
