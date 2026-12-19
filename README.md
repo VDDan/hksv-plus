@@ -2,11 +2,13 @@
 
 HomeKit Secure Video Trigger Enhancement for Home Assistant
 
+讓 Home Assistant 的感應器、設備事件及自動化，成為 HomeKit 安全錄影的觸發來源。
+
 繁體中文（主要說明）｜[English](README.en.md)
 
-HKSV Plus 是完全在本機運作的 Home Assistant 自訂整合。它讓感應器、按鈕、
-餵食機、燈具、事件或自動化成為 HomeKit Secure Video（HKSV）的喚醒來源，
-並為每台攝影機建立一個虛擬動態二進位感應器，銜接內建 HomeKit Bridge。
+HKSV Plus 是完全在本機運作的 Home Assistant 自訂整合。它接收多個 HA
+實體或自動化事件，為每台攝影機建立虛擬動態二進位感應器，再銜接內建
+HomeKit Bridge 的 HKSV 功能。
 
 最低支援 Home Assistant Core 2026.12。本專案不取代 HomeKit Bridge、影像串流、
 Apple 家庭或 iCloud。是否保留錄影片段仍由 Apple 家庭中樞依照畫面內容與
