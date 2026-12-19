@@ -6,6 +6,13 @@ HomeKit Secure Video Trigger Enhancement for Home Assistant
 
 繁體中文（主要說明）｜[English](README.en.md)
 
+## HKSV Plus 有什麼作用？
+
+HKSV Plus 就像攝影機的「鬧鐘」：事件發生時通知攝影機「起床」，但要不要「上班」，
+也就是保存並上傳影片，仍由 Apple 家庭中樞依照畫面活動及錄影設定決定。
+感應器成功觸發不代表 Apple 一定會保存影片。
+
+
 HKSV Plus 是完全在本機運作的 Home Assistant 自訂整合。它接收多個 HA
 實體或自動化事件，為每台攝影機建立虛擬動態二進位感應器，再銜接內建
 HomeKit Bridge 的 HKSV 功能。
@@ -52,11 +59,7 @@ Home Assistant 2026.12 修補版本由 CI 持續檢查。
 上述設定未完成時，即使 HKSV Plus 感應器正常亮起，Apple 家庭仍可能完全
 不顯示錄影選項或不保存影片。
 
-## 鬧鐘與 Apple 判斷
-
-HKSV Plus 就像攝影機的「鬧鐘」：事件發生時通知攝影機起床檢查畫面，但不會
-直接錄影或上傳。要不要「出貨」，也就是保存並上傳影片，仍由 Apple 家庭中樞
-依照畫面活動及錄影設定決定。感應器成功觸發不代表 Apple 一定會保存影片。
+## 注意事項
 
 首次啟用或重新建立 HKSV 連接時，錄影片段實測可能延遲約 7～20 分鐘才出現在
 Apple 家庭時間軸；後續錄影通常會恢復正常速度。初次等待期間不要反覆刪除、
