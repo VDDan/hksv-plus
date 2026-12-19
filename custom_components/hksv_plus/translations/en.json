@@ -1,0 +1,40 @@
+{
+  "title": "HKSV Plus",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up HKSV Plus",
+        "description": "Create one local virtual motion sensor per camera.",
+        "data": {
+          "cameras": "Cameras",
+          "source_entities": "Trigger entities",
+          "auto_bind": "Automatically bind existing HomeKit camera entries",
+          "default_hold_seconds": "Default motion hold time"
+        }
+      }
+    },
+    "error": {
+      "camera_required": "Select at least one camera."
+    },
+    "abort": {
+      "single_instance_allowed": "Only one HKSV Plus instance is supported."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure HKSV Plus",
+        "data": {
+          "cameras": "Cameras",
+          "source_entities": "Trigger entities",
+          "auto_bind": "Automatically bind existing HomeKit camera entries",
+          "default_hold_seconds": "Default motion hold time"
+        }
+      }
+    },
+    "error": {
+      "camera_required": "Select at least one camera."
+    }
+  }
+}
+

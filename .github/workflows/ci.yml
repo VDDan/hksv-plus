@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pure-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install lint tooling
+        run: python -m pip install ruff
+      - name: Lint
+        run: ruff check custom_components tests
+      - name: Compile integration
+        run: python -m compileall -q custom_components/hksv_plus
+      - name: Run pure unit tests
+        run: python -m unittest discover -s tests -v
+
+  home-assistant-import:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        homeassistant-version: ["2026.12.0", "2026.12.2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install minimum Home Assistant patch baseline
+        run: >-
+          python -m pip install
+          "homeassistant==${{ matrix.homeassistant-version }}"
+      - name: Import every integration module
+        run: |
+          python - <<'PY'
+          import importlib
+
+          modules = (
+              "custom_components.hksv_plus",
+              "custom_components.hksv_plus.binary_sensor",
+              "custom_components.hksv_plus.config_flow",
+              "custom_components.hksv_plus.diagnostics",
+              "custom_components.hksv_plus.homekit_adapter",
+              "custom_components.hksv_plus.manager",
+          )
+          for module in modules:
+              importlib.import_module(module)
+              print("import ok", module)
+          PY
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration
+          # Custom repositories do not require default-store topics or brand assets.
+          # Remove these ignores before applying to the HACS default repository.
+          ignore: brands topics
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+

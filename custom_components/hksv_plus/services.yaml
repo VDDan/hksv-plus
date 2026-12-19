@@ -1,0 +1,39 @@
+trigger:
+  name: 觸發 HKSV 動態訊號
+  description: 開啟一台或多台攝影機對應的 HKSV Plus 虛擬動態感應器。
+  fields:
+    cameras:
+      name: 攝影機
+      description: 要觸發的攝影機實體；留空代表全部已設定攝影機。
+      selector:
+        entity:
+          domain: camera
+          multiple: true
+    hold_seconds:
+      name: 保持時間
+      description: 動態訊號維持開啟的秒數；重複觸發會延長計時。
+      selector:
+        number:
+          min: 1
+          max: 300
+          step: 1
+          unit_of_measurement: s
+    source:
+      name: 來源
+      description: 儲存在診斷資料中的本次觸發來源標籤。
+      example: feeder_dispense
+      selector:
+        text:
+
+restore_original:
+  name: 還原原始 HomeKit 動態連結
+  description: 若目前設定未被其他人修改，還原原本連結的動態感應器。
+  fields:
+    cameras:
+      name: 攝影機
+      description: 要還原的攝影機實體；留空代表全部已設定攝影機。
+      selector:
+        entity:
+          domain: camera
+          multiple: true
+

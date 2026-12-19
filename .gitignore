@@ -1,0 +1,37 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.venv/
+dist/
+
+# Local system files
+.DS_Store
+.AppleDouble
+
+# Credentials and private configuration
+.env
+.env.*
+!.env.example
+secrets.yaml
+.storage/
+*.pem
+*.key
+*.p12
+
+# Private test data and backups
+*.log
+*.bundle
+*.pcap
+*.pcapng
+diagnostics/
+backups/
+private/
+local_tests/
+
+# Local editor settings
+.vscode/
+.idea/

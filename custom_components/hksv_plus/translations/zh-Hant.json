@@ -1,0 +1,45 @@
+{
+  "title": "HKSV Plus",
+  "config": {
+    "step": {
+      "user": {
+        "title": "設定 HKSV Plus",
+        "description": "為每台攝影機建立本機虛擬動態感應器。自動綁定目前僅支援由介面建立、且以單一攝影機配件模式運作的 HomeKit 項目。",
+        "data": {
+          "cameras": "攝影機",
+          "source_entities": "觸發來源實體",
+          "auto_bind": "自動綁定既有 HomeKit 攝影機項目",
+          "default_hold_seconds": "預設動態訊號保持時間"
+        },
+        "data_description": {
+          "auto_bind": "原始連結感應器會先記錄，之後可以還原。",
+          "source_entities": "可選人體感應器、事件、按鈕、餵食機、燈具、開關或其他狀態實體。開發版會讓所有來源觸發全部所選攝影機。",
+          "default_hold_seconds": "重複觸發會延長此計時。"
+        }
+      }
+    },
+    "error": {
+      "camera_required": "至少選擇一台攝影機。"
+    },
+    "abort": {
+      "single_instance_allowed": "目前僅支援一個 HKSV Plus 設定項目。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "設定 HKSV Plus",
+        "data": {
+          "cameras": "攝影機",
+          "source_entities": "觸發來源實體",
+          "auto_bind": "自動綁定既有 HomeKit 攝影機項目",
+          "default_hold_seconds": "預設動態訊號保持時間"
+        }
+      }
+    },
+    "error": {
+      "camera_required": "至少選擇一台攝影機。"
+    }
+  }
+}
+

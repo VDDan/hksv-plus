@@ -1,0 +1,45 @@
+{
+  "title": "HKSV Plus",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up HKSV Plus",
+        "description": "Create a local virtual motion sensor for each camera. Automatic binding only supports UI-managed HomeKit entries already configured as a single camera accessory.",
+        "data": {
+          "cameras": "Cameras",
+          "source_entities": "Trigger entities",
+          "auto_bind": "Automatically bind to existing HomeKit camera entries",
+          "default_hold_seconds": "Default motion hold time"
+        },
+        "data_description": {
+          "auto_bind": "The original linked motion sensor is journaled and can be restored.",
+          "source_entities": "Motion sensors, event entities, buttons, feeders, lights, switches, or other state entities. All selected sources trigger all selected cameras in this development version.",
+          "default_hold_seconds": "Repeated triggers extend this timer."
+        }
+      }
+    },
+    "error": {
+      "camera_required": "Select at least one camera."
+    },
+    "abort": {
+      "single_instance_allowed": "Only one HKSV Plus instance is supported."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure HKSV Plus",
+        "data": {
+          "cameras": "Cameras",
+          "source_entities": "Trigger entities",
+          "auto_bind": "Automatically bind to existing HomeKit camera entries",
+          "default_hold_seconds": "Default motion hold time"
+        }
+      }
+    },
+    "error": {
+      "camera_required": "Select at least one camera."
+    }
+  }
+}
+
