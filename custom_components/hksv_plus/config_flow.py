@@ -1,4 +1,4 @@
-"""Config flow for HKSV Plus named trigger rules."""
+"""Config flow for one-camera-per-entry HKSV Plus setup."""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from .const import (
     CONF_AUTO_BIND,
+    CONF_CAMERA,
     CONF_DEFAULT_HOLD_SECONDS,
     CONF_ENABLED,
     CONF_RISK_ACKNOWLEDGED,
@@ -36,33 +36,27 @@ from .const import (
     TRIGGER_MODE_STATE,
     TRIGGER_MODES,
 )
-from .trigger_logic import legacy_default_rule
 
 CAMERA_DOMAIN = "camera"
-SELECTED_RULE = "selected_rule"
+SELECTED_CONDITION = "selected_condition"
 
 
-def _rule_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
+def _condition_schema(
+    defaults: dict[str, Any] | None = None,
+    default_name: str = "Default condition",
+) -> vol.Schema:
     values = defaults or {}
     return vol.Schema(
         {
             vol.Required(
-                CONF_RULE_NAME, default=values.get(CONF_RULE_NAME, "預設規則")
+                CONF_RULE_NAME,
+                default=values.get(CONF_RULE_NAME, default_name),
             ): selector.TextSelector(),
             vol.Required(
                 CONF_TRIGGER_ENTITIES,
                 default=values.get(CONF_TRIGGER_ENTITIES, []),
             ): selector.EntitySelector(
                 selector.EntitySelectorConfig(multiple=True)
-            ),
-            vol.Required(
-                CONF_TARGET_CAMERAS,
-                default=values.get(CONF_TARGET_CAMERAS, []),
-            ): selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    domain=CAMERA_DOMAIN,
-                    multiple=True,
-                )
             ),
             vol.Required(
                 CONF_TRIGGER_MODE,
@@ -84,7 +78,17 @@ def _rule_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
     )
 
 
-def _global_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
+def _camera_schema() -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Required(CONF_CAMERA): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain=CAMERA_DOMAIN)
+            )
+        }
+    )
+
+
+def _connection_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
     values = defaults or {}
     return vol.Schema(
         {
@@ -113,16 +117,21 @@ def _global_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
     )
 
 
-def _user_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
-    return _rule_schema(defaults).extend(_global_schema(defaults).schema)
+def _setup_schema(
+    defaults: dict[str, Any] | None = None,
+    default_name: str = "Default condition",
+) -> vol.Schema:
+    return (
+        _camera_schema()
+        .extend(_condition_schema(defaults, default_name).schema)
+        .extend(_connection_schema(defaults).schema)
+    )
 
 
-def _rule_errors(data: dict[str, Any]) -> dict[str, str]:
+def _condition_errors(data: dict[str, Any]) -> dict[str, str]:
     errors: dict[str, str] = {}
     if not data.get(CONF_TRIGGER_ENTITIES):
         errors[CONF_TRIGGER_ENTITIES] = "trigger_required"
-    if not data.get(CONF_TARGET_CAMERAS):
-        errors[CONF_TARGET_CAMERAS] = "camera_required"
     if (
         data.get(CONF_TRIGGER_MODE) == TRIGGER_MODE_STATE
         and not str(data.get(CONF_TRIGGER_STATE, "")).strip()
@@ -131,12 +140,16 @@ def _rule_errors(data: dict[str, Any]) -> dict[str, str]:
     return errors
 
 
-def _make_rule(data: dict[str, Any], rule_id: str | None = None) -> dict[str, Any]:
+def _make_condition(
+    data: dict[str, Any],
+    camera: str,
+    condition_id: str | None = None,
+) -> dict[str, Any]:
     return {
-        CONF_RULE_ID: rule_id or uuid4().hex,
+        CONF_RULE_ID: condition_id or uuid4().hex,
         CONF_RULE_NAME: str(data[CONF_RULE_NAME]).strip(),
         CONF_TRIGGER_ENTITIES: list(data[CONF_TRIGGER_ENTITIES]),
-        CONF_TARGET_CAMERAS: list(data[CONF_TARGET_CAMERAS]),
+        CONF_TARGET_CAMERAS: [camera],
         CONF_TRIGGER_MODE: data[CONF_TRIGGER_MODE],
         CONF_TRIGGER_STATE: (
             str(data.get(CONF_TRIGGER_STATE, "")).strip() or None
@@ -145,27 +158,31 @@ def _make_rule(data: dict[str, Any], rule_id: str | None = None) -> dict[str, An
     }
 
 
-def _camera_set(rules: list[dict[str, Any]]) -> set[str]:
-    return {
-        camera
-        for rule in rules
-        for camera in rule.get(CONF_TARGET_CAMERAS, [])
-    }
+def _camera_title(hass: Any, camera: str) -> str:
+    state = hass.states.get(camera)
+    name = state.name if state is not None else camera
+    return f"{name} · HKSV Plus"
 
 
 class HKSVPlusConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Configure HKSV Plus."""
+    """Configure one HKSV Plus camera."""
 
-    VERSION = 2
+    VERSION = 3
+
+    def _default_condition_name(self) -> str:
+        language = self.hass.config.language.lower()
+        return (
+            "預設錄影條件"
+            if language.startswith("zh")
+            else "Default condition"
+        )
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Create HKSV Plus with its first named rule."""
-        if self._async_current_entries():
-            return self.async_abort(reason="single_instance_allowed")
+        """Create one camera entry and its first recording condition."""
         if user_input is not None:
-            errors = _rule_errors(user_input)
+            errors = _condition_errors(user_input)
             if user_input[CONF_AUTO_BIND] and not user_input[
                 CONF_RISK_ACKNOWLEDGED
             ]:
@@ -173,15 +190,22 @@ class HKSVPlusConfigFlow(ConfigFlow, domain=DOMAIN):
             if errors:
                 return self.async_show_form(
                     step_id="user",
-                    data_schema=_user_schema(user_input),
+                    data_schema=_setup_schema(
+                        user_input, self._default_condition_name()
+                    ),
                     errors=errors,
                 )
-            rule = _make_rule(user_input)
+
+            camera = user_input[CONF_CAMERA]
+            await self.async_set_unique_id(camera)
+            self._abort_if_unique_id_configured()
+
+            condition = _make_condition(user_input, camera)
             return self.async_create_entry(
-                title="HKSV Plus",
+                title=_camera_title(self.hass, camera),
                 data={
-                    CONF_NAME: "HKSV Plus",
-                    CONF_RULES: [rule],
+                    CONF_CAMERA: camera,
+                    CONF_RULES: [condition],
                     CONF_AUTO_BIND: user_input[CONF_AUTO_BIND],
                     CONF_RISK_ACKNOWLEDGED: user_input[
                         CONF_RISK_ACKNOWLEDGED
@@ -191,42 +215,54 @@ class HKSVPlusConfigFlow(ConfigFlow, domain=DOMAIN):
                     ],
                 },
             )
-        return self.async_show_form(step_id="user", data_schema=_user_schema())
+        return self.async_show_form(
+            step_id="user",
+            data_schema=_setup_schema(
+                default_name=self._default_condition_name()
+            ),
+        )
 
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        """Return the options flow."""
+        """Return the camera options flow."""
         return HKSVPlusOptionsFlow()
 
 
 class HKSVPlusOptionsFlow(OptionsFlow):
-    """Manage named rules and global binding behavior."""
+    """Manage one camera and its recording conditions."""
 
     def __init__(self) -> None:
-        self._selected_rule_id: str | None = None
+        self._selected_condition_id: str | None = None
+
+    def _default_condition_name(self) -> str:
+        language = self.hass.config.language.lower()
+        return (
+            "預設錄影條件"
+            if language.startswith("zh")
+            else "Default condition"
+        )
 
     def _settings(self) -> dict[str, Any]:
         current = dict(self.config_entry.data)
         current.update(self.config_entry.options)
-        if not isinstance(current.get(CONF_RULES), list):
-            current[CONF_RULES] = [legacy_default_rule(current)]
         return current
 
-    def _rules(self) -> list[dict[str, Any]]:
-        return [
-            dict(rule)
-            for rule in self._settings()[CONF_RULES]
-            if isinstance(rule, dict)
-        ]
+    def _camera(self) -> str:
+        return str(self._settings()[CONF_CAMERA])
+
+    def _conditions(self) -> list[dict[str, Any]]:
+        rules = self._settings().get(CONF_RULES, [])
+        return [dict(rule) for rule in rules if isinstance(rule, dict)]
 
     def _result_data(
         self,
         settings: dict[str, Any],
-        rules: list[dict[str, Any]],
+        conditions: list[dict[str, Any]],
     ) -> dict[str, Any]:
         return {
-            CONF_RULES: rules,
+            CONF_CAMERA: self._camera(),
+            CONF_RULES: conditions,
             CONF_AUTO_BIND: bool(settings.get(CONF_AUTO_BIND, False)),
             CONF_RISK_ACKNOWLEDGED: bool(
                 settings.get(CONF_RISK_ACKNOWLEDGED, False)
@@ -238,38 +274,59 @@ class HKSVPlusOptionsFlow(OptionsFlow):
             ),
         }
 
-    async def _async_save_rules(
-        self, rules: list[dict[str, Any]]
+    def _camera_name(self) -> str:
+        camera = self._camera()
+        state = self.hass.states.get(camera)
+        return state.name if state is not None else camera
+
+    async def _async_save_conditions(
+        self, conditions: list[dict[str, Any]]
     ) -> ConfigFlowResult:
         settings = self._settings()
-        removed_cameras = _camera_set(self._rules()) - _camera_set(rules)
-        if removed_cameras:
-            await self.config_entry.runtime_data.manager.async_restore(
-                removed_cameras
-            )
-        return self.async_create_entry(data=self._result_data(settings, rules))
+        return self.async_create_entry(
+            data=self._result_data(settings, conditions)
+        )
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Show the options menu."""
+        """Show an immediately understandable camera summary."""
+        settings = self._settings()
+        manager = self.config_entry.runtime_data.manager
+        if manager.binding_errors:
+            connection_icon = "⚠️"
+        elif settings.get(CONF_AUTO_BIND, False):
+            connection_icon = "✅"
+        else:
+            connection_icon = "—"
         return self.async_show_menu(
             step_id="init",
-            menu_options=["general", "add_rule", "edit_rule", "delete_rule"],
+            menu_options=[
+                "add_condition",
+                "edit_condition",
+                "delete_condition",
+                "camera_settings",
+                "test_signal",
+            ],
+            description_placeholders={
+                "camera_name": self._camera_name(),
+                "connection_icon": connection_icon,
+                "condition_count": str(len(self._conditions())),
+            },
         )
 
-    async def async_step_general(
+    async def async_step_camera_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Update hold time and automatic HomeKit binding."""
+        """Manage Apple Home connection and signal duration."""
         settings = self._settings()
         if user_input is not None:
             if user_input[CONF_AUTO_BIND] and not user_input[
                 CONF_RISK_ACKNOWLEDGED
             ]:
                 return self.async_show_form(
-                    step_id="general",
-                    data_schema=_global_schema(user_input),
+                    step_id="camera_settings",
+                    data_schema=_connection_schema(user_input),
                     errors={
                         CONF_RISK_ACKNOWLEDGED: "risk_ack_required"
                     },
@@ -280,105 +337,155 @@ class HKSVPlusOptionsFlow(OptionsFlow):
                 await self.config_entry.runtime_data.manager.async_restore()
             settings.update(user_input)
             return self.async_create_entry(
-                data=self._result_data(settings, self._rules())
+                data=self._result_data(settings, self._conditions())
             )
         return self.async_show_form(
-            step_id="general",
+            step_id="camera_settings",
             data_schema=self.add_suggested_values_to_schema(
-                _global_schema(), settings
+                _connection_schema(), settings
+            ),
+            description_placeholders={
+                "camera_name": self._camera_name(),
+            },
+        )
+
+    async def async_step_add_condition(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Add a recording condition."""
+        if user_input is not None:
+            errors = _condition_errors(user_input)
+            if errors:
+                return self.async_show_form(
+                    step_id="add_condition",
+                    data_schema=_condition_schema(
+                        user_input, self._default_condition_name()
+                    ),
+                    errors=errors,
+                )
+            return await self._async_save_conditions(
+                [
+                    *self._conditions(),
+                    _make_condition(user_input, self._camera()),
+                ]
+            )
+        return self.async_show_form(
+            step_id="add_condition",
+            data_schema=_condition_schema(
+                default_name=self._default_condition_name()
             ),
         )
 
-    async def async_step_add_rule(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """Add a named trigger rule."""
-        if user_input is not None:
-            errors = _rule_errors(user_input)
-            if errors:
-                return self.async_show_form(
-                    step_id="add_rule",
-                    data_schema=_rule_schema(user_input),
-                    errors=errors,
-                )
-            return await self._async_save_rules(
-                [*self._rules(), _make_rule(user_input)]
-            )
-        return self.async_show_form(
-            step_id="add_rule", data_schema=_rule_schema()
-        )
-
-    def _rule_picker_schema(self) -> vol.Schema:
+    def _condition_picker_schema(self) -> vol.Schema:
         options = [
             {
-                "value": rule[CONF_RULE_ID],
-                "label": rule[CONF_RULE_NAME],
+                "value": condition[CONF_RULE_ID],
+                "label": condition[CONF_RULE_NAME],
             }
-            for rule in self._rules()
+            for condition in self._conditions()
         ]
         return vol.Schema(
             {
-                vol.Required(SELECTED_RULE): selector.SelectSelector(
+                vol.Required(SELECTED_CONDITION): selector.SelectSelector(
                     selector.SelectSelectorConfig(options=options)
                 )
             }
         )
 
-    async def async_step_edit_rule(
+    async def async_step_edit_condition(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Choose a rule to edit."""
+        """Choose a recording condition to edit."""
+        if not self._conditions():
+            return self.async_abort(reason="no_conditions")
         if user_input is not None:
-            self._selected_rule_id = user_input[SELECTED_RULE]
-            return await self.async_step_edit_rule_form()
+            self._selected_condition_id = user_input[SELECTED_CONDITION]
+            return await self.async_step_edit_condition_form()
         return self.async_show_form(
-            step_id="edit_rule", data_schema=self._rule_picker_schema()
+            step_id="edit_condition",
+            data_schema=self._condition_picker_schema(),
         )
 
-    async def async_step_edit_rule_form(
+    async def async_step_edit_condition_form(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Edit the chosen rule."""
-        rules = self._rules()
+        """Edit the chosen recording condition."""
+        conditions = self._conditions()
         selected = next(
-            rule
-            for rule in rules
-            if rule[CONF_RULE_ID] == self._selected_rule_id
+            condition
+            for condition in conditions
+            if condition[CONF_RULE_ID] == self._selected_condition_id
         )
         if user_input is not None:
-            errors = _rule_errors(user_input)
+            errors = _condition_errors(user_input)
             if errors:
                 return self.async_show_form(
-                    step_id="edit_rule_form",
-                    data_schema=_rule_schema(user_input),
+                    step_id="edit_condition_form",
+                    data_schema=_condition_schema(
+                        user_input, self._default_condition_name()
+                    ),
                     errors=errors,
                 )
             updated = [
-                _make_rule(user_input, rule[CONF_RULE_ID])
-                if rule[CONF_RULE_ID] == self._selected_rule_id
-                else rule
-                for rule in rules
+                _make_condition(
+                    user_input,
+                    self._camera(),
+                    condition[CONF_RULE_ID],
+                )
+                if condition[CONF_RULE_ID] == self._selected_condition_id
+                else condition
+                for condition in conditions
             ]
-            return await self._async_save_rules(updated)
+            return await self._async_save_conditions(updated)
         return self.async_show_form(
-            step_id="edit_rule_form",
+            step_id="edit_condition_form",
             data_schema=self.add_suggested_values_to_schema(
-                _rule_schema(), selected
+                _condition_schema(
+                    default_name=self._default_condition_name()
+                ),
+                selected,
             ),
         )
 
-    async def async_step_delete_rule(
+    async def async_step_delete_condition(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Delete a rule and restore cameras no longer used by another rule."""
-        rules = self._rules()
-        if len(rules) <= 1:
-            return self.async_abort(reason="last_rule_cannot_be_deleted")
+        """Delete one recording condition."""
+        conditions = self._conditions()
+        if not conditions:
+            return self.async_abort(reason="no_conditions")
         if user_input is not None:
-            selected = user_input[SELECTED_RULE]
-            return await self._async_save_rules(
-                [rule for rule in rules if rule[CONF_RULE_ID] != selected]
+            selected = user_input[SELECTED_CONDITION]
+            return await self._async_save_conditions(
+                [
+                    condition
+                    for condition in conditions
+                    if condition[CONF_RULE_ID] != selected
+                ]
             )
         return self.async_show_form(
-            step_id="delete_rule", data_schema=self._rule_picker_schema()
+            step_id="delete_condition",
+            data_schema=self._condition_picker_schema(),
         )
+
+    async def async_step_test_signal(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Send one test signal after explicit confirmation."""
+        if user_input is not None:
+            await self.config_entry.runtime_data.manager.async_trigger(
+                source="manual_test"
+            )
+            return self.async_create_entry(
+                data=self._result_data(
+                    self._settings(), self._conditions()
+                )
+            )
+        return self.async_show_form(
+            step_id="test_signal",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "camera_name": self._camera_name(),
+            },
+        )
+

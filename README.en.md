@@ -21,7 +21,7 @@ retained when visible activity occurred; Apple sometimes discarded recordings
 when no meaningful activity was visible.
 
 Restoring the original motion link worked, but Apple may clear the camera's
-existing HKSV recording history during restore. Multi-camera rule handling is
+existing HKSV recording history during restore. Multiple camera entries are
 covered by automated tests but still requires physical validation.
 
 ## Installation
@@ -31,37 +31,41 @@ covered by automated tests but still requires physical validation.
 2. Install HKSV Plus and restart Home Assistant.
 3. Open Settings → Devices & services → Add integration and search for
    HKSV Plus.
-4. Initially leave automatic binding disabled and verify that the virtual
+4. Initially leave Connect to Apple Home recording disabled and verify that the virtual
    motion sensor changes off → on → off.
-5. Enable automatic binding only after reading the recording-history warning.
+5. Enable the connection only after reading the recording-history warning.
 
 The camera must already be a UI-managed, single-camera HomeKit accessory with
 HKSV enabled. The built-in HomeKit Bridge remains responsible for accessory
 creation and pairing.
 
-## Named trigger rules
+## One entry per camera
 
-Each named rule contains one or more trigger items, one or more target cameras,
-an enabled switch, and one trigger mode:
+Each HKSV Plus entry manages exactly one camera and uses the camera name as its
+title. Add HKSV Plus again to configure another camera.
+
+Each camera can have several named recording conditions. A condition chooses
+what event should notify the camera, when it should notify it, and whether the
+condition is enabled:
 
 | Mode | Behavior |
 |---|---|
-| Automatic | Binary sensors, lights, switches, and input booleans trigger on on; buttons, events, and ordinary sensors trigger on a valid state change |
-| Becomes on | The new state is on |
-| Becomes off | The new state is off |
-| Any valid change | Any actual state change triggers |
-| Becomes specified state | The new state equals the user-entered value |
+| Automatic (recommended) | Motion sensors, lights, and switches notify when on; buttons, events, and ordinary sensors notify after a valid state change |
+| When it turns on | The new state is on |
+| When it turns off | The new state is off |
+| When its state changes | Any actual state change notifies the camera |
+| When it becomes a specified state | The new state equals the user-entered value |
 
-Every mode ignores a new state of unknown or unavailable. One entity may appear
-in multiple rules. If one event matches several rules, target cameras are
-combined and each camera timer is started only once.
+Every mode ignores a new state of unknown or unavailable. To notify several
+cameras from the same sensor, add that sensor to a recording condition in each
+camera entry.
 
 Home Assistant Button entities update their state to the latest pressed
 timestamp. Therefore a button such as button.pet_food_out can use Automatic
-mode to trigger immediately when pressed. This confirms that the command was
+mode to notify immediately when pressed. This confirms that the command was
 sent; it does not prove that food physically dispensed.
 
-Legacy all-to-all settings migrate to one named Default rule.
+Legacy single-camera settings migrate to a Default recording condition.
 
 ## Actions
 
@@ -76,7 +80,7 @@ data:
   source: manual_test
 ~~~
 
-Execute a named rule:
+Start recording conditions with the same name:
 
 ~~~yaml
 action: hksv_plus.trigger_rule
@@ -98,16 +102,16 @@ data:
   confirm: true
 ~~~
 
-Restoring, disabling automatic binding, removing the last rule that uses a
-camera, or deleting the integration may cause Apple to clear existing HKSV
-clips. Deleting the integration attempts to restore original HomeKit links and
+Disconnecting Apple Home recording or deleting that camera's HKSV Plus entry
+may cause Apple to clear existing HKSV clips. Deleting a recording condition
+does not disconnect the camera. Deleting the entry attempts to restore its HomeKit link and
 remove virtual sensors. If somebody changed the HomeKit setting after HKSV Plus
 bound it, restoration stops instead of overwriting that change.
 
 ## Privacy
 
 HKSV Plus does not transport video, use an external cloud, or overwrite Home
-Assistant Core. Exported diagnostics anonymize cameras, trigger entities, rule
+Assistant Core. Exported diagnostics anonymize cameras, event entities, recording condition
 names, HomeKit entries, and error text. They do not contain IP addresses,
 tokens, passwords, or pairing material.
 

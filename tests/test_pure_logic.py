@@ -32,6 +32,8 @@ sys.modules[PACKAGE_NAME] = package
 _load_module("const")
 options_logic = _load_module("options_logic")
 trigger_logic = _load_module("trigger_logic")
+_load_module("models")
+entry_logic = _load_module("entry_logic")
 
 
 class OptionsLogicTests(unittest.TestCase):
@@ -198,6 +200,43 @@ class TriggerLogicTests(unittest.TestCase):
                 (["camera.one", "camera.two"], ["camera.two", "camera.three"])
             ),
             ["camera.one", "camera.two", "camera.three"],
+        )
+
+
+class EntryLogicTests(unittest.TestCase):
+    """Verify one-camera-per-entry storage and migration."""
+
+    def test_legacy_single_camera_can_migrate(self) -> None:
+        settings = {
+            "cameras": ["camera.test"],
+            "source_entities": ["button.feed"],
+        }
+        camera = entry_logic.entry_camera(settings)
+        self.assertEqual(camera, "camera.test")
+        rules = entry_logic.migrated_rules(settings, camera)
+        self.assertEqual(rules[0]["name"], "預設錄影條件")
+        self.assertEqual(rules[0]["target_cameras"], ["camera.test"])
+
+    def test_legacy_multi_camera_is_not_silently_split(self) -> None:
+        settings = {
+            "rules": [
+                {
+                    "id": "old",
+                    "name": "Old",
+                    "trigger_entities": ["binary_sensor.motion"],
+                    "target_cameras": ["camera.one", "camera.two"],
+                    "trigger_mode": "auto",
+                    "enabled": True,
+                }
+            ]
+        }
+        self.assertIsNone(entry_logic.entry_camera(settings))
+
+    def test_camera_entry_remains_valid_without_conditions(self) -> None:
+        settings = {"camera": "camera.test", "rules": []}
+        self.assertEqual(entry_logic.entry_camera(settings), "camera.test")
+        self.assertEqual(
+            entry_logic.rules_from_settings(settings, "camera.test"), []
         )
 
 

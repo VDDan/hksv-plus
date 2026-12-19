@@ -46,6 +46,7 @@ jobs:
               "custom_components.hksv_plus.binary_sensor",
               "custom_components.hksv_plus.config_flow",
               "custom_components.hksv_plus.diagnostics",
+              "custom_components.hksv_plus.entry_logic",
               "custom_components.hksv_plus.homekit_adapter",
               "custom_components.hksv_plus.manager",
           )
@@ -70,4 +71,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
+
 

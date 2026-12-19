@@ -3,163 +3,165 @@
   "config": {
     "step": {
       "user": {
-        "title": "設定 HKSV Plus",
-        "description": "建立第一條命名規則。自動綁定 HomeKit 後，日後還原設定或刪除整合時，Apple 可能清除既有 HKSV 錄影片段。",
+        "title": "新增 HKSV Plus 攝影機",
+        "description": "選擇一台攝影機、發生什麼事時要通知它，以及是否連接 Apple 家庭錄影。",
         "data": {
-          "name": "規則名稱",
-          "trigger_entities": "觸發項目",
-          "target_cameras": "要錄影的攝影機",
-          "trigger_mode": "何時觸發",
+          "camera": "選擇攝影機",
+          "name": "錄影條件名稱",
+          "trigger_entities": "發生什麼事時要通知攝影機？",
+          "trigger_mode": "什麼時候通知攝影機？",
           "trigger_state": "指定狀態",
-          "enabled": "啟用這條規則",
-          "auto_bind": "自動綁定既有 HomeKit 攝影機",
-          "risk_acknowledged": "我了解還原或刪除整合可能刪除 Apple HKSV 錄影片段",
-          "default_hold_seconds": "預設觸發秒數"
+          "enabled": "使用這個錄影條件",
+          "auto_bind": "連接 Apple 家庭錄影",
+          "risk_acknowledged": "我知道中斷連接可能清除這台攝影機的 Apple HKSV 錄影紀錄",
+          "default_hold_seconds": "通知維持幾秒？"
         },
         "data_description": {
-          "trigger_entities": "可選感應器、按鈕、餵食機、燈具、開關、事件或其他 Home Assistant 實體。",
-          "trigger_state": "僅在「變成指定狀態」模式使用。",
-          "default_hold_seconds": "重複觸發會重新計時。"
+          "trigger_entities": "例如人體感應器、門窗感應器、燈、開關或餵食按鈕。",
+          "trigger_state": "只有選擇「變成指定狀態時」才需要填寫。",
+          "default_hold_seconds": "建議維持 10 秒；重複通知會重新計時。",
+          "auto_bind": "攝影機必須已是獨立的 HomeKit 配件，並已開啟 HKSV。"
         }
       }
     },
     "error": {
-      "camera_required": "至少選擇一台攝影機。",
-      "trigger_required": "至少選擇一個觸發項目。",
-      "state_required": "請填寫要觸發錄影的狀態。",
-      "risk_ack_required": "啟用自動綁定前，必須確認已了解 HKSV 錄影紀錄風險。"
+      "trigger_required": "至少選擇一個事件或裝置。",
+      "state_required": "請填寫要通知攝影機的狀態。",
+      "risk_ack_required": "連接前必須確認已了解 Apple 錄影紀錄風險。"
     },
     "abort": {
-      "single_instance_allowed": "目前僅支援一個 HKSV Plus 設定項目。"
+      "already_configured": "這台攝影機已經有 HKSV Plus 條目。"
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "設定 HKSV Plus",
+        "title": "HKSV Plus 攝影機",
+        "description": "攝影機：{camera_name}\nApple 家庭連接：{connection_icon}\n錄影條件：{condition_count} 個",
         "menu_options": {
-          "general": "一般設定",
-          "add_rule": "新增規則",
-          "edit_rule": "修改規則",
-          "delete_rule": "刪除規則"
+          "add_condition": "新增錄影條件",
+          "edit_condition": "修改錄影條件",
+          "delete_condition": "刪除錄影條件",
+          "camera_settings": "攝影機與 Apple 家庭設定",
+          "test_signal": "傳送測試訊號"
         }
       },
-      "general": {
-        "title": "一般設定",
-        "description": "關閉自動綁定會還原 HomeKit 原始設定；Apple 可能同時清除既有 HKSV 錄影片段。",
+      "camera_settings": {
+        "title": "攝影機與 Apple 家庭設定",
+        "description": "目前攝影機：{camera_name}",
         "data": {
-          "auto_bind": "自動綁定既有 HomeKit 攝影機",
-          "risk_acknowledged": "我了解還原或刪除整合可能刪除 Apple HKSV 錄影片段",
-          "default_hold_seconds": "預設觸發秒數"
+          "auto_bind": "連接 Apple 家庭錄影",
+          "risk_acknowledged": "我知道中斷連接可能清除這台攝影機的 Apple HKSV 錄影紀錄",
+          "default_hold_seconds": "通知維持幾秒？"
         }
       },
-      "add_rule": {
-        "title": "新增觸發規則",
+      "add_condition": {
+        "title": "新增錄影條件",
         "data": {
-          "name": "規則名稱",
-          "trigger_entities": "觸發項目",
-          "target_cameras": "要錄影的攝影機",
-          "trigger_mode": "何時觸發",
+          "name": "錄影條件名稱",
+          "trigger_entities": "發生什麼事時要通知攝影機？",
+          "trigger_mode": "什麼時候通知攝影機？",
           "trigger_state": "指定狀態",
-          "enabled": "啟用這條規則"
+          "enabled": "使用這個錄影條件"
         }
       },
-      "edit_rule": {
-        "title": "選擇要修改的規則",
+      "edit_condition": {
+        "title": "選擇要修改的錄影條件",
         "data": {
-          "selected_rule": "規則"
+          "selected_condition": "錄影條件"
         }
       },
-      "edit_rule_form": {
-        "title": "修改觸發規則",
+      "edit_condition_form": {
+        "title": "修改錄影條件",
         "data": {
-          "name": "規則名稱",
-          "trigger_entities": "觸發項目",
-          "target_cameras": "要錄影的攝影機",
-          "trigger_mode": "何時觸發",
+          "name": "錄影條件名稱",
+          "trigger_entities": "發生什麼事時要通知攝影機？",
+          "trigger_mode": "什麼時候通知攝影機？",
           "trigger_state": "指定狀態",
-          "enabled": "啟用這條規則"
+          "enabled": "使用這個錄影條件"
         }
       },
-      "delete_rule": {
-        "title": "刪除觸發規則",
-        "description": "若攝影機已沒有其他規則使用，將還原原始 HomeKit 設定；Apple 可能刪除既有 HKSV 錄影片段。",
+      "delete_condition": {
+        "title": "刪除錄影條件",
+        "description": "只會刪除所選條件，不會中斷這台攝影機與 Apple 家庭的連接。",
         "data": {
-          "selected_rule": "規則"
+          "selected_condition": "錄影條件"
         }
+      },
+      "test_signal": {
+        "title": "傳送測試訊號",
+        "description": "按下送出後，會依設定秒數通知 {camera_name} 檢查畫面；是否保存錄影仍由 Apple 家庭判斷。"
       }
     },
     "error": {
-      "camera_required": "至少選擇一台攝影機。",
-      "trigger_required": "至少選擇一個觸發項目。",
-      "state_required": "請填寫要觸發錄影的狀態。",
-      "risk_ack_required": "啟用自動綁定前，必須確認已了解 HKSV 錄影紀錄風險。"
+      "trigger_required": "至少選擇一個事件或裝置。",
+      "state_required": "請填寫要通知攝影機的狀態。",
+      "risk_ack_required": "連接前必須確認已了解 Apple 錄影紀錄風險。"
     },
     "abort": {
-      "last_rule_cannot_be_deleted": "不能刪除最後一條規則；若已不需要使用，請刪除整合。"
+      "no_conditions": "這台攝影機目前沒有錄影條件。"
     }
   },
   "services": {
     "trigger": {
-      "name": "觸發指定攝影機",
-      "description": "手動開啟一台或多台攝影機的 HKSV Plus 動態訊號。",
+      "name": "通知攝影機",
+      "description": "通知一台或多台已設定攝影機檢查畫面。",
       "fields": {
         "cameras": {
-          "name": "要錄影的攝影機",
-          "description": "留空代表全部已設定攝影機。"
+          "name": "攝影機",
+          "description": "留空代表通知全部已設定攝影機。"
         },
         "hold_seconds": {
-          "name": "保持時間",
-          "description": "重複觸發會重新計時。"
+          "name": "通知維持時間",
+          "description": "重複通知會重新計時。"
         },
         "source": {
-          "name": "觸發標籤",
-          "description": "顯示於本機狀態及診斷資料。"
+          "name": "來源標籤",
+          "description": "只顯示於本機狀態與診斷資料。"
         }
       }
     },
     "trigger_rule": {
-      "name": "執行命名規則",
-      "description": "依規則名稱或規則 ID 觸發該規則的全部攝影機。",
+      "name": "啟動錄影條件",
+      "description": "啟動所有名稱或 ID 相符且已開啟的錄影條件。",
       "fields": {
         "rule": {
-          "name": "規則",
-          "description": "要執行的規則名稱或規則 ID。"
+          "name": "錄影條件",
+          "description": "要啟動的條件名稱或 ID。"
         },
         "hold_seconds": {
-          "name": "保持時間",
-          "description": "留空使用整合設定的預設秒數。"
+          "name": "通知維持時間",
+          "description": "留空使用各攝影機的設定。"
         },
         "source": {
-          "name": "觸發標籤",
-          "description": "顯示於本機狀態及診斷資料。"
+          "name": "來源標籤",
+          "description": "只顯示於本機狀態與診斷資料。"
         }
       }
     },
     "restore_original": {
-      "name": "還原原始 HomeKit 動態連結",
-      "description": "警告：Apple 家庭可能刪除該攝影機既有的 HKSV 錄影片段。",
+      "name": "中斷 HKSV Plus 連接",
+      "description": "警告：Apple 家庭可能清除這台攝影機既有的 HKSV 錄影紀錄。",
       "fields": {
         "cameras": {
           "name": "攝影機",
-          "description": "留空代表全部已設定攝影機。"
+          "description": "留空代表中斷全部已設定攝影機。"
         },
         "confirm": {
-          "name": "確認還原",
-          "description": "我了解還原可能刪除 Apple HKSV 錄影片段。"
+          "name": "確認中斷連接",
+          "description": "我知道中斷連接可能清除 Apple HKSV 錄影紀錄。"
         }
       }
     }
   },
-
   "selector": {
     "trigger_mode": {
       "options": {
-        "auto": "自動判斷",
-        "on": "變成開啟",
-        "off": "變成關閉",
-        "change": "任何有效變化",
-        "state": "變成指定狀態"
+        "auto": "自動判斷（建議）",
+        "on": "開啟時",
+        "off": "關閉時",
+        "change": "狀態有變化時",
+        "state": "變成指定狀態時"
       }
     }
   }

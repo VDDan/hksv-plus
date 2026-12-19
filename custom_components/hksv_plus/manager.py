@@ -29,27 +29,26 @@ class HKSVPlusManager:
         self,
         hass: HomeAssistant,
         entry: ConfigEntry,
+        camera: str,
         rules: list[TriggerRule],
         *,
         default_hold_seconds: int,
         auto_bind: bool,
+        adapter: HomeKitAdapter | None = None,
     ) -> None:
         self.hass = hass
         self.entry = entry
         self.rules = rules
         self.default_hold_seconds = default_hold_seconds
         self.auto_bind = auto_bind
-        self.cameras = list(
-            dict.fromkeys(
-                camera for rule in rules for camera in rule.target_cameras
-            )
-        )
+        self.camera = camera
+        self.cameras = [camera]
         self.source_entities = list(
             dict.fromkeys(
                 entity for rule in rules for entity in rule.trigger_entities
             )
         )
-        self.adapter = HomeKitAdapter(hass)
+        self.adapter = adapter or HomeKitAdapter(hass)
         self._outputs: dict[str, HKSVPlusMotionSensor] = {}
         self._cancel_timers: dict[str, Callable[[], None]] = {}
         self._motion_until: dict[str, datetime] = {}
@@ -73,7 +72,6 @@ class HKSVPlusManager:
 
     async def async_start(self) -> None:
         """Load the journal, track rule inputs, and bind ready sensors."""
-        await self.adapter.async_initialize()
         output_entity_ids = {
             output.entity_id for output in self._outputs.values() if output.entity_id
         }

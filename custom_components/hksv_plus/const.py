@@ -8,6 +8,7 @@ DOMAIN: Final = "hksv_plus"
 PLATFORMS: Final = ["binary_sensor"]
 
 CONF_CAMERAS: Final = "cameras"
+CONF_CAMERA: Final = "camera"
 CONF_SOURCE_ENTITIES: Final = "source_entities"
 CONF_AUTO_BIND: Final = "auto_bind"
 CONF_DEFAULT_HOLD_SECONDS: Final = "default_hold_seconds"

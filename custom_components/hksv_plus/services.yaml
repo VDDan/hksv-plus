@@ -1,16 +1,16 @@
 trigger:
-  name: Trigger selected cameras
-  description: Manually turn on HKSV Plus motion for one or more cameras.
+  name: Send camera notification
+  description: Notify one or more configured cameras to check the video.
   fields:
     cameras:
-      name: Cameras to record
-      description: Leave empty to target all configured cameras.
+      name: Cameras
+      description: Leave empty to notify all configured cameras.
       selector:
         entity:
           domain: camera
           multiple: true
     hold_seconds:
-      name: Hold duration
+      name: Notification duration
       description: Repeated triggers restart the timer.
       selector:
         number:
@@ -26,18 +26,18 @@ trigger:
         text:
 
 trigger_rule:
-  name: Execute named rule
-  description: Trigger every camera in a rule by its name or ID.
+  name: Start recording condition
+  description: Start every enabled condition with the entered name or ID.
   fields:
     rule:
-      name: Rule
-      description: Name or ID of the rule to execute.
+      name: Recording condition
+      description: Name or ID of the condition to start.
       required: true
       selector:
         text:
     hold_seconds:
-      name: Hold duration
-      description: Leave empty to use the integration default.
+      name: Notification duration
+      description: Leave empty to use each camera's setting.
       selector:
         number:
           min: 1
@@ -52,19 +52,19 @@ trigger_rule:
         text:
 
 restore_original:
-  name: Restore original HomeKit motion link
+  name: Disconnect HKSV Plus
   description: "Warning: Apple Home may delete existing HKSV recording history for the camera."
   fields:
     cameras:
       name: Cameras
-      description: Leave empty to restore all configured cameras.
+      description: Leave empty to disconnect all configured cameras.
       selector:
         entity:
           domain: camera
           multiple: true
     confirm:
-      name: Confirm restore
-      description: I understand that restoring may delete Apple HKSV clips.
+      name: Confirm disconnect
+      description: I understand that disconnecting may delete Apple HKSV clips.
       required: true
       selector:
         boolean:
